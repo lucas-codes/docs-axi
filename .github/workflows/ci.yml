@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.22.0"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - name: Package smoke
+        run: |
+          app="$(mktemp -d)"
+          npm pack --pack-destination "$app"
+          cd "$app"
+          echo '{"private":true,"type":"module"}' > package.json
+          npm install --ignore-scripts ./lucaslim-docs-axi-*.tgz
+          node -e 'import("@lucaslim/docs-axi").then(({ lookup }) => { if (typeof lookup !== "function") process.exit(1); })'
+          ./node_modules/.bin/docs-axi --version

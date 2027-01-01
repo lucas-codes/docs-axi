@@ -1,0 +1,489 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:docs-axi:schema:1",
+  "title": "docs-axi lookup contract",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/result"
+    }
+  ],
+  "$defs": {
+    "request": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/packageRequest"
+        },
+        {
+          "$ref": "#/$defs/commandRequest"
+        }
+      ]
+    },
+    "packageRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "specifier", "query", "from"],
+      "properties": {
+        "kind": {
+          "const": "package"
+        },
+        "specifier": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1
+        },
+        "from": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+        },
+        "conditions": {
+          "type": "array",
+          "default": ["import", "node", "module-sync"],
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "tokens": {
+          "type": "integer",
+          "minimum": 200,
+          "maximum": 20000
+        }
+      }
+    },
+    "commandRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "command", "query", "from"],
+      "properties": {
+        "kind": {
+          "const": "command"
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1
+        },
+        "from": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subcommand": {
+          "type": "string",
+          "minLength": 1
+        },
+        "trust": {
+          "type": "boolean"
+        },
+        "tokens": {
+          "type": "integer",
+          "minimum": 200,
+          "maximum": 20000
+        }
+      }
+    },
+    "result": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/evidence"
+        },
+        {
+          "$ref": "#/$defs/missing"
+        },
+        {
+          "$ref": "#/$defs/error"
+        }
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "status",
+        "identity",
+        "freshness",
+        "snippets",
+        "unmatched",
+        "notes"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "status": {
+          "const": "evidence"
+        },
+        "identity": {
+          "$ref": "#/$defs/identity"
+        },
+        "freshness": {
+          "$ref": "#/$defs/freshness"
+        },
+        "snippets": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/snippet"
+          }
+        },
+        "unmatched": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "missing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "status", "reason", "message", "tried", "next"],
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "status": {
+          "const": "missing"
+        },
+        "reason": {
+          "enum": [
+            "package_not_found",
+            "version_not_published",
+            "subpath_not_exported",
+            "no_match",
+            "patched_not_installed",
+            "not_public",
+            "builtin_module",
+            "command_not_found",
+            "command_not_trusted",
+            "subcommand_not_available",
+            "command_version_mismatch"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tried": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "next": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "identity": {
+          "$ref": "#/$defs/identity"
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "status", "code", "message", "next"],
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "status": {
+          "const": "error"
+        },
+        "code": {
+          "enum": [
+            "invalid_request",
+            "invalid_lockfile",
+            "invalid_package",
+            "registry_unavailable",
+            "integrity_mismatch",
+            "command_failed",
+            "internal"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "next": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "identity": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/packageIdentity"
+        },
+        {
+          "$ref": "#/$defs/commandIdentity"
+        }
+      ]
+    },
+    "packageIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "specifier",
+        "name",
+        "version",
+        "subpath",
+        "conditions",
+        "target",
+        "consumer",
+        "versionSource",
+        "patched",
+        "entry"
+      ],
+      "properties": {
+        "kind": {
+          "const": "package"
+        },
+        "specifier": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subpath": {
+          "type": "string",
+          "pattern": "^\\.(/.+)?$"
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "target": {
+          "enum": ["installed", "locked", "explicit"]
+        },
+        "consumer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "versionSource": {
+          "type": "string",
+          "minLength": 1
+        },
+        "patched": {
+          "type": "boolean"
+        },
+        "entry": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "runtime": {
+              "type": "string",
+              "minLength": 1
+            },
+            "types": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "installedVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lockedVersion": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "commandIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "command", "version", "executable", "consumer"],
+      "properties": {
+        "kind": {
+          "const": "command"
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "executable": {
+          "type": "string",
+          "minLength": 1
+        },
+        "consumer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pinnedVersion": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "freshness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["observedAt", "immutable", "cache"],
+      "properties": {
+        "observedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT[\\d:.]+Z$"
+        },
+        "immutable": {
+          "type": "boolean"
+        },
+        "cache": {
+          "enum": ["hit", "miss", "bypass"]
+        }
+      }
+    },
+    "snippet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "path", "startLine", "endLine", "subject", "kind", "scope", "source"],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "startLine": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "endLine": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "subject": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "version"],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "kind": {
+          "enum": ["types", "runtime", "docs", "help"]
+        },
+        "scope": {
+          "enum": ["entry", "package", "command"]
+        },
+        "source": {
+          "$ref": "#/$defs/provenance"
+        }
+      }
+    },
+    "provenance": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "file"],
+          "properties": {
+            "type": {
+              "const": "file"
+            },
+            "file": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "url", "integrity"],
+          "properties": {
+            "type": {
+              "const": "registry"
+            },
+            "url": {
+              "type": "string",
+              "pattern": "^https://registry\\.npmjs\\.org/"
+            },
+            "integrity": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "executable", "args"],
+          "properties": {
+            "type": {
+              "const": "command"
+            },
+            "executable": {
+              "type": "string",
+              "minLength": 1
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
