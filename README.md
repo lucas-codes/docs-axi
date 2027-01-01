@@ -1,4 +1,4 @@
-# docs-axi
+# <img src=".github/docs-axi.png" width="48" height="48" align="absmiddle" alt=""> docs-axi
 
 docs-axi quotes types, source, and docs from the exact dependency version and entry point that
 your code uses. It is a CLI and a JavaScript API for coding agents. It also quotes the help text of
